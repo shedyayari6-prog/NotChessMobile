@@ -1,0 +1,90 @@
+import { BOARDS } from './src/lib/boards'
+import { useSettings } from './src/lib/settings'
+import { C } from './src/theme'
+import { Btn } from './src/ui'
+import { useEffect, useState } from 'react'
+import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native'
+import * as Splash from 'expo-splash-screen'
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
+import Account from './src/Account'
+import Rewards from './src/Rewards'
+import Three from './src/Three'
+import Online from './src/Online'
+import { useChessGame, type Online as OnlineGame } from './src/hooks/useChessGame'
+
+Splash.preventAutoHideAsync()
+Splash.setOptions({ fade: true, duration: 500 })
+import { ART } from './src/art'
+import Four from './src/Four'
+import Cards from './src/Cards'
+import { chooseAction } from './src/bot/bot'
+import type { Action } from './src/engine/types'
+import Home, { type Start } from './src/Home'
+import { SPECIAL } from './src/specialArt'
+import type { Setup } from './src/engine/types'
+
+const FILES = 'abcdefgh'
+
+function Game({ setup, bot, exit, online, title }: { setup: Setup; bot: boolean; exit(): void; online?: OnlineGame; title?: string }) {
+  const [actions, setActions] = useState<Action[]>([])
+  const game = useChessGame(setup, online ?? (bot ? { actions, color: 'w', send: (x) => setActions([...actions, x]) } : undefined))
+  const again = () => { setActions([]); game.reset() }
+  useEffect(() => {
+    if (!bot || actions.length % 2 === 0 || game.result) return
+    // short search so the JS thread is not blocked for long
+    const t = setTimeout(() => { const x = chooseAction(actions, setup, 400, 2); if (x) setActions([...actions, x]) }, 350)
+    return () => clearTimeout(t)
+  }, [actions])
+  const { width, height } = useWindowDimensions()
+  const settings = useSettings()
+  const board = BOARDS[settings.boardTheme]
+  const cell = Math.floor(Math.min(width, height - 180) / 8 - 1)
+  const status = game.result ? `${game.result.winner ? (game.result.winner === 'w' ? 'Ivory' : 'Obsidian') + ' wins' : 'Draw'}: ${game.result.reason}`
+    : `${game.turn === 'w' ? 'Ivory' : 'Obsidian'} to move${game.inCheck ? ', check' : ''}`
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+      <Text style={{ color: 'white', fontSize: 20, fontWeight: '700' }}>{title ? title + '\n' : ''}{status}</Text>
+      <View style={{ width: cell * 8 + 6, borderWidth: 3, borderColor: C.gold, flexDirection: 'row', flexWrap: 'wrap' }}>
+        {Array.from({ length: 64 }, (_, i) => {
+          const n = online?.color === 'b' ? 63 - i : i
+          const square = FILES[n % 8] + (8 - Math.floor(n / 8))
+          const piece = game.pieces.find((p) => p.square === square)
+          const target = game.targets.some((t) => t.to === square)
+          const last = game.lastMove?.from === square || game.lastMove?.to === square
+          return (
+            <Pressable key={square} onPress={() => game.select(square)} accessibilityLabel={square}
+              style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center', backgroundColor: game.selected === square ? C.select : last ? C.last : (i + Math.floor(i / 8)) % 2 ? board.dark : board.light }}>
+              {piece?.type === 'k' && piece.color === game.turn && game.inCheck && <View style={{ position: 'absolute', width: cell, height: cell, borderRadius: cell, backgroundColor: C.capture + 'aa' }} />}
+              {piece?.special && <View style={{ position: 'absolute', bottom: 1, width: '80%', height: 5, borderRadius: 3, backgroundColor: piece.color === 'w' ? '#fff' : '#000' }} />}
+              {piece && <Image source={(piece.special && SPECIAL[piece.special]) || ART[piece.color][piece.type]} fadeDuration={0} style={{ width: cell * 0.95, height: cell * 0.95 }} resizeMode="contain" />}
+              {game.aim.includes(square) && <View style={{ position: 'absolute', width: cell, height: cell, borderWidth: 4, borderColor: C.ability }} />}
+              {target && settings.showLegalMoves && <View style={{ position: 'absolute', width: piece ? cell : cell / 3, height: piece ? cell : cell / 3, borderRadius: cell, borderWidth: piece ? 3 : 0, borderColor: piece ? C.capture : C.glow, backgroundColor: piece ? 'transparent' : C.purple + 'cc' }} />}
+            </Pressable>
+          )
+        })}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center', padding: 8 }}>
+        {game.pending
+          ? ([['q', 'Queen'], ['r', 'Rook'], ['b', 'Bishop'], ['n', 'Knight']] as const).map(([k, label]) => <Btn key={k} label={label} onPress={() => game.promote(k)} />)
+          : <>
+              {(game.abilities.length > 0 || game.stoneWallAvailable) && <Btn label={game.picks ? 'Cancel ability' : 'Use ability'} onPress={game.activate} />}
+              {!online && <Btn label="New game" onPress={again} />}
+              <Btn label="Leave" onPress={exit} />
+            </>}
+      </View>
+    </SafeAreaView>
+  )
+}
+
+export default function App() {
+  const [at, setAt] = useState<Start>()
+  const exit = () => setAt(undefined)
+  useEffect(() => { Splash.hideAsync() }, [])
+  return (
+    <SafeAreaProvider>
+      {/* Home stays mounted so the chosen armies survive a match */}
+      <View style={{ flex: 1, display: at ? 'none' : 'flex' }}><Home play={setAt} active={!at} /></View>
+      {at?.mode === 'army' || at?.mode === 'packs' || at?.mode === 'rank' ? <Account section={at.mode} exit={exit} /> : at?.mode === 'pass' || at?.mode === 'arcane' || at?.mode === 'missions' ? <Rewards section={at.mode} exit={exit} /> : at?.mode === 'three' ? <Three exit={exit} /> : at?.mode === 'online' ? <Online armyId={at.armyId} Game={Game} exit={exit} /> : at?.mode === 'four' ? <Four army={at.army} exit={exit} /> : at?.mode === 'cards' ? <Cards exit={exit} /> : at && <Game setup={at.setup} bot={at.mode === 'bot'} exit={exit} />}
+    </SafeAreaProvider>
+  )
+}

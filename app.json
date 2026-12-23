@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "NotChess",
+    "slug": "notchess",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/logo.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.onlynotdev.notchess"
+    },
+    "android": {
+      "package": "com.onlynotdev.notchess",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo.png",
+        "backgroundColor": "#FFFFFF"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo.png",
+          "imageWidth": 300,
+          "backgroundColor": "#FFFFFF"
+        }
+      ]
+    ]
+  }
+}
