@@ -1,6 +1,7 @@
 import { BOARDS } from './lib/boards'
 import { BigBoard } from './game'
 import { ask } from './popup'
+import { Banner, Flash, Marks, SpecialTint, useAbilityFx } from './effects'
 import { useBuzz } from './useBuzz'
 import { useSettings } from './lib/settings'
 import { C } from './theme'
@@ -30,6 +31,7 @@ export default function Three({ exit, remote }: { exit(): void; remote?: Remote 
   const board = BOARDS[settings.boardTheme]
   const s = useMemo(() => snapshot(actions, setup), [actions, setup])
   useBuzz(s.pieces.map((p) => p.color), s.turn, s.inCheck, remote?.you, Boolean(s.result))
+  const fx = useAbilityFx(s)
   const targets = useMemo(() => (from && !picks ? legalMoves(actions, from, setup) : []), [actions, from, picks, setup])
   const abilities = useMemo(() => (from ? legalAbilities(actions, from, setup) : []), [actions, from, setup])
   const wall = from ? legalStoneWallCastle(actions, from, setup) : undefined
@@ -52,6 +54,7 @@ export default function Three({ exit, remote }: { exit(): void; remote?: Remote 
     <SafeAreaView style={{ flex: 1, gap: 8 }}>
       <Text style={{ color: COLORS[s.turn], fontSize: 20, fontWeight: '900', textAlign: 'center', backgroundColor: '#100B20DD', alignSelf: 'center', paddingHorizontal: 20, paddingVertical: 6, borderRadius: 14, overflow: 'hidden' }}>{s.result ? (s.result.winner ? `${NAMES[s.result.winner]} wins` : 'Draw') : `${NAMES[s.turn]} to move`}</Text>
       {!!remote && <Text style={{ color: 'white', textAlign: 'center', fontWeight: '700' }}>{remote.names}</Text>}
+      <Banner text={fx.text} />
       <BigBoard size={14} whole={whole}>{(cw, ch) => <>
             {Array.from({ length: 196 }, (_, i) => {
               const x = i % 14, y = 13 - Math.floor(i / 14)
@@ -60,6 +63,9 @@ export default function Three({ exit, remote }: { exit(): void; remote?: Remote 
               const hot = targets.some((t) => t.to === sq) || aim.includes(sq)
               return (
                 <Pressable key={sq} onPress={() => tap(sq)} style={{ position: 'absolute', left: x * cw, top: (13 - y) * ch, width: cw, height: ch, alignItems: 'center', justifyContent: 'center', backgroundColor: from === sq ? C.select : hot && settings.showLegalMoves ? (p ? C.capture : C.move) : (x + y) % 2 ? board.light : board.dark }}>
+                  {p?.special && !p.hidden && <SpecialTint mine={p.color === (remote?.you ?? s.turn)} />}
+                  <Marks effects={s.effects} id={p?.id} square={sq} size={cw} />
+                  {fx.squares.includes(sq) && <Flash />}
                   {p && <>
                     <View style={{ position: 'absolute', width: cw * 0.95, height: cw * 0.95, bottom: (ch - cw) / 4, borderRadius: cw, borderWidth: 3, backgroundColor: '#00000055', borderColor: COLORS[p.color] }} />
                     <Image source={(p.special && SPECIAL[p.special]) || ART.w[p.type]} fadeDuration={0} style={{ width: cw * 1.25, height: Math.min(ch, cw * 1.6) }} resizeMode="contain" />

@@ -16,6 +16,7 @@ import type { Action } from './engine/types'
 import { SPECIAL } from './specialArt'
 import { C, S } from './theme'
 import { Btn, useLang } from './ui'
+import { Banner, Flash, Marks, SpecialTint, useAbilityFx } from './effects'
 import { useBuzz } from './useBuzz'
 
 const KEY = 'notchess.puzzles.v1'
@@ -79,6 +80,7 @@ function Play({ puzzle, win, back, next, go }: { puzzle: Puzzle; win(id: string)
   }
   const game = useChessGame(setup, { actions, color: 'w', send: judge })
   useBuzz(game.pieces.map((p) => p.color), game.turn, game.inCheck, 'w', state === 'done' || state === 'wrong')
+  const fx = useAbilityFx(game)
   const { width } = useWindowDimensions()
   const theme = BOARDS[useSettings().boardTheme]
   const cell = Math.floor((Math.min(width, 560) - 36) / 8)
@@ -94,12 +96,16 @@ function Play({ puzzle, win, back, next, go }: { puzzle: Puzzle; win(id: string)
             const hot = game.targets.some((t) => t.to === sq) || game.aim.includes(sq)
             return (
               <Pressable key={sq} onPress={() => state === 'play' && game.select(sq)} accessibilityLabel={sq} style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center', backgroundColor: game.selected === sq ? C.select : hot ? (p ? C.capture : C.move) : (i + Math.floor(i / 8)) % 2 ? theme.dark : theme.light }}>
+                {p?.special && <SpecialTint mine={p.color === 'w'} />}
+                <Marks effects={game.effects} id={p?.id} square={sq} size={cell} />
+                {fx.squares.includes(sq) && <Flash />}
                 {p && <Image source={(p.special && SPECIAL[p.special]) || ART[p.color][p.type]} fadeDuration={0} style={{ width: cell, height: cell }} resizeMode="contain" />}
               </Pressable>
             )
           })}
         </View>
       </View>
+      <Banner text={fx.text} />
       {hint && <Text style={[S.panel, S.title, { fontSize: 14, color: C.gold }]}>{text?.hint}</Text>}
       {game.pending && (['q', 'r', 'b', 'n'] as const).map((k) => <Btn key={k} label={{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[k]} onPress={() => game.promote(k)} />)}
       {state === 'play' && (game.abilities.length > 0 || game.stoneWallAvailable) && <Btn label={game.picks ? 'Cancel ability' : 'Use ability'} onPress={game.activate} />}

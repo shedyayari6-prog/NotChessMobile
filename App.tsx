@@ -22,6 +22,7 @@ import { skinImage, useMySkins } from './src/useSkins'
 import { visualForPiece, type EquippedVisuals } from './src/skins/types'
 import { Loading } from './src/game'
 import Intro from './src/Intro'
+import { Banner, Flash, Marks, SpecialTint, useAbilityFx } from './src/effects'
 import { useBuzz } from './src/useBuzz'
 import { ask, popup, Popups } from './src/popup'
 import Cards from './src/Cards'
@@ -50,6 +51,8 @@ function Game({ setup, bot, exit, online, title, skins }: { skins?: Partial<Reco
   const status = game.result ? `${game.result.winner ? (game.result.winner === 'w' ? 'Ivory' : 'Obsidian') + ' wins' : 'Draw'}: ${game.result.reason}`
     : `${game.turn === 'w' ? 'Ivory' : 'Obsidian'} to move${game.inCheck ? ', check' : ''}`
   const flip = online?.color === 'b'
+  const fx = useAbilityFx(game)
+  const side = online?.color ?? (bot ? 'w' : game.turn)
   const mine = useMySkins()
   const visuals = skins ?? { w: mine }
   useBuzz(game.pieces.map((p) => p.color), game.turn, game.inCheck, online?.color ?? (bot ? 'w' : undefined), Boolean(game.result))
@@ -89,9 +92,11 @@ function Game({ setup, bot, exit, online, title, skins }: { skins?: Partial<Reco
             <Pressable key={square} onPress={() => game.select(square)} accessibilityLabel={square}
               style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center', backgroundColor: game.selected === square ? C.select : last ? C.last : (i + Math.floor(i / 8)) % 2 ? board.dark : board.light }}>
               {piece?.type === 'k' && piece.color === game.turn && game.inCheck && <View style={{ position: 'absolute', width: cell, height: cell, borderRadius: cell, backgroundColor: C.capture + 'aa' }} />}
-              {piece?.special && <View style={{ position: 'absolute', bottom: 1, width: '80%', height: 5, borderRadius: 3, backgroundColor: piece.color === 'w' ? '#fff' : '#000' }} />}
+              {piece?.special && !piece.hidden && <SpecialTint mine={piece.color === side} />}
               {piece && visualForPiece(visuals[piece.color], piece.type, piece.special)?.palette && <View style={{ position: 'absolute', width: cell * 0.85, height: cell * 0.85, borderRadius: cell, backgroundColor: visualForPiece(visuals[piece.color], piece.type, piece.special)!.palette![piece.color].fill + '99' }} />}
               {piece && <Image source={skinImage(visualForPiece(visuals[piece.color], piece.type, piece.special)?.imageUrl) ?? ((piece.special && SPECIAL[piece.special]) || ART[piece.color][piece.type])} fadeDuration={0} style={{ width: cell * 0.95, height: cell * 0.95 }} resizeMode="contain" />}
+              <Marks effects={game.effects} id={piece?.id} square={square} size={cell} />
+              {fx.squares.includes(square) && <Flash />}
               {game.aim.includes(square) && <View style={{ position: 'absolute', width: cell, height: cell, borderWidth: 4, borderColor: C.ability }} />}
               {target && settings.showLegalMoves && <View style={{ position: 'absolute', width: piece ? cell : cell / 3, height: piece ? cell : cell / 3, borderRadius: cell, borderWidth: piece ? 3 : 0, borderColor: piece ? C.capture : C.glow, backgroundColor: piece ? 'transparent' : C.purple + 'cc' }} />}
             </Pressable>
@@ -100,6 +105,7 @@ function Game({ setup, bot, exit, online, title, skins }: { skins?: Partial<Reco
       </View>
       </View>
       {plate(flip ? 'b' : 'w')}
+      <Banner text={fx.text} />
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center', padding: 8 }}>
         {game.pending
           ? ([['q', 'Queen'], ['r', 'Rook'], ['b', 'Bishop'], ['n', 'Knight']] as const).map(([k, label]) => <Btn key={k} label={label} onPress={() => game.promote(k)} />)

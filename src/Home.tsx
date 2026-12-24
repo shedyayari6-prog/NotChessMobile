@@ -1,13 +1,14 @@
 import { C, S, lip } from './theme'
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
-import { Image, ImageBackground, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Image, ImageBackground, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { armiesToSetup, classicArmy } from './army/rules'
 import type { Setup } from './engine/types'
 import { supabase } from './lib/supabase'
 import { Btn, tr, useLang } from './ui'
 import Settings from './Settings'
+import Login from './Login'
 import { ask, popup } from './popup'
 import { deleteArmy, listArmies, type Army } from './services/armies'
 
@@ -27,9 +28,15 @@ const MODES = [
 ] as const
 const TABS = ['Play', 'Army', 'Rewards', 'Profile'] as const
 
+// screens that need an account, with what the player gets by signing in
+const LOCKED: Partial<Record<Start['mode'], string>> = {
+  online: 'Log in to battle players online.', army: 'Log in to build and save your armies.', packs: 'Log in to open packs and collect pieces.',
+  rank: 'Log in to climb the leaderboard.', pass: 'Log in to earn NotPawn Pass rewards.', arcane: 'Log in to spin the Arcane Machine.',
+  missions: 'Log in to take on missions.', skins: 'Log in to collect and equip skins.',
+}
+
 export default function Home({ play, active }: { play(s: Start): void; active: boolean }) {
   const [session, setSession] = useState<Session | null>(null)
-  const [f, setF] = useState({ email: '', password: '', username: '' })
   const [note, setNote] = useState('')
   const [info, setInfo] = useState('')
   const [wallet, setWallet] = useState<Record<string, number>>()
@@ -59,26 +66,14 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
 
   useEffect(() => { if (active) run(load) }, [active])
 
-  const auth = (register: boolean) => run(async () => {
-    if (!supabase) throw new Error('Add your Supabase values to .env, then restart.')
-    const { email, password } = f, username = f.username.toLowerCase()
-    if (register) {
-      if (!/^[a-z0-9_]{3,20}$/.test(username)) throw new Error('Username: 3 to 20 letters, numbers or _.')
-      const free = await supabase.rpc('username_available', { name: username })
-      if (free.error) throw free.error
-      if (!free.data) throw new Error('That username is taken.')
-    }
-    const { error } = register ? await supabase.auth.signUp({ email, password, options: { data: { username } } }) : await supabase.auth.signInWithPassword({ email, password })
-    if (error) throw error
-    if (register) setNote('Account created. Check your email if confirmation is required.')
-  })
-
+  const [gate, setGate] = useState<Start['mode']>()
   const start = (mode: Start['mode']) => {
     const army = pick.w?.slots ?? classicArmy()
+    if (!session && LOCKED[mode]) return setGate(mode)
     play({ mode, army, armyId: pick.w?.id, setup: armiesToSetup(army, pick.b?.slots ?? classicArmy()) })
   }
 
-  useEffect(() => { if (note) popup(note.startsWith('Account created') ? 'Welcome!' : 'Something went wrong', note, note.startsWith('Account created') ? 'win' : 'error') }, [note])
+  useEffect(() => { if (note) popup('Something went wrong', note, 'error') }, [note])
   useLang()
   const [tab, setTab] = useState<(typeof TABS)[number]>('Play')
   const link = (label: string, mode: Start['mode']) => <Btn label={label} onPress={() => start(mode)} />
@@ -150,11 +145,7 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
             {link('Rank and leaderboard', 'rank')}
             <Btn label="Refresh" onPress={() => run(load)} />
             <Btn quiet label="Sign out" onPress={() => ask('Sign out?', 'You will need to log in again.', () => run(async () => supabase?.auth.signOut()))} />
-          </> : <>
-            {(['email', 'password', 'username'] as const).map((k) => <TextInput key={k} style={S.field} placeholderTextColor={C.muted} placeholder={k === 'username' ? 'username (new accounts only)' : k} autoCapitalize="none" secureTextEntry={k === 'password'} value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} />)}
-            <Btn label="Log in" onPress={() => auth(false)} />
-            <Btn quiet label="Create account" onPress={() => auth(true)} />
-          </>}
+          </> : <Login />}
         </>}
         {tab === 'Profile' && <Settings signedIn={Boolean(session)} />}
       </ScrollView>
@@ -170,6 +161,18 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
         })}
       </View>
     </SafeAreaView>
+    <Modal visible={!!gate} transparent animationType="slide" onRequestClose={() => setGate(undefined)}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#07030FEE' }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 20, gap: 14, width: '100%', maxWidth: 480, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+          {gate && <Login reason={LOCKED[gate]} done={() => {
+            const mode = gate, army = classicArmy()
+            setGate(undefined)
+            play({ mode, army, setup: armiesToSetup(army, army) })
+          }} />}
+          <Btn quiet label="Not now" onPress={() => setGate(undefined)} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Modal>
     </ImageBackground>
   )
 }

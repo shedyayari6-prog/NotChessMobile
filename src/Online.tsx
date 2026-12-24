@@ -2,6 +2,7 @@ import { C, S } from './theme'
 import { Screen, useLoop } from './game'
 import { ask, popup } from './popup'
 import Three from './Three'
+import Login from './Login'
 import { Btn } from './ui'
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { Animated, Image, Pressable, Share, Text, TextInput, View } from 'react-native'
@@ -15,12 +16,13 @@ type Board = ComponentType<{ setup: Setup; bot: boolean; exit(): void; online?: 
 
 export default function Online(props: { armyId?: string; Game: Board; exit(): void }) {
   const token = useRef<string | undefined>(undefined)
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState<boolean>()
   useEffect(() => {
     const sub = supabase?.auth.onAuthStateChange((_, s) => { token.current = s?.access_token; setReady(Boolean(s)) })
     return () => sub?.data.subscription.unsubscribe()
   }, [])
-  return ready ? <Lobby {...props} getToken={token} /> : <SafeAreaView><Btn label="Sign in first. Back" onPress={props.exit} /></SafeAreaView>
+  if (ready) return <Lobby {...props} getToken={token} />
+  return <Screen title="Online battle" exit={props.exit} loading={ready === undefined && Boolean(supabase)}><Login reason="Log in to battle players online." /></Screen>
 }
 
 function Lobby({ armyId, Game, exit, getToken }: { armyId?: string; Game: Board; exit(): void; getToken: { current?: string } }) {
