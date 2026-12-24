@@ -4,7 +4,7 @@
     "slug": "notchess",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/logo.png",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -13,9 +13,12 @@
     "android": {
       "package": "com.onlynotdev.notchess",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logo.png",
-        "backgroundColor": "#FFFFFF"
-      }
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#100B20"
+      },
+      "permissions": [
+        "VIBRATE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -24,9 +27,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/logo.png",
-          "imageWidth": 300,
-          "backgroundColor": "#FFFFFF"
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 240,
+          "backgroundColor": "#100B20"
         }
       ]
     ]

@@ -1,7 +1,7 @@
-import { C } from './theme'
+import { C, S, lip } from './theme'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useSyncExternalStore } from 'react'
-import { Pressable, Text } from 'react-native'
+import { Image, Pressable, Text, View } from 'react-native'
 
 export type Lang = 'en' | 'fr' | 'ar'
 const rows: [string, string, string][] = [
@@ -21,9 +21,14 @@ export const tr = (s: string) => (lang === 'en' ? s : rows.find((r) => r[0] === 
 
 export function Btn({ label, onPress, quiet }: { label: string; onPress(): void; quiet?: boolean }) {
   useLang()
+  // [face, shine, rim, lip]
+  const [face, shine, rim, edge] = quiet ? ['#3A2766', '#4C358A', '#6A4BAE', '#170E2E'] : ['#8B5428', 'transparent', '#C48A4E', '#3F2109']
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ minHeight: 50, paddingHorizontal: 20, justifyContent: 'center', alignItems: 'center', borderRadius: 14, backgroundColor: quiet ? C.deep : C.purple, opacity: pressed ? 0.7 : 1, borderWidth: 1, borderColor: quiet ? C.dark : C.gold, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <Text style={{ color: 'white', fontSize: 16, fontWeight: '700' }}>{tr(label)}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 54, minWidth: 110, paddingHorizontal: 20, justifyContent: 'center', alignItems: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: face, borderWidth: 2, borderColor: rim, ...lip(edge, pressed ? 2 : 6), transform: [{ translateY: pressed ? 4 : 0 }] })}>
+      {!quiet && <Image source={require('../assets/ui/wood.png')} resizeMode="stretch" style={{ position: 'absolute', width: '100%', height: '100%' }} />}
+      {!quiet && [{ left: 6 }, { right: 6 }].map((side, i) => <View key={i} style={[{ position: 'absolute', top: 6, width: 7, height: 7, borderRadius: 4, backgroundColor: '#D9C7A8', borderWidth: 1, borderColor: '#3F2109' }, side]} />)}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '45%', backgroundColor: shine }} />
+      <Text style={[S.title, { fontSize: 17, color: C.text }]}>{tr(label)}</Text>
     </Pressable>
   )
 }
