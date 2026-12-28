@@ -1,7 +1,8 @@
 import { BOARDS } from './lib/boards'
 import { BigBoard } from './game'
 import { ask } from './popup'
-import { Banner, Flash, Marks, SpecialTint, useAbilityFx } from './effects'
+import { Banner, Dot, Slide, Flash, Marks, SpecialTint, useAbilityFx } from './effects'
+import { useGameSilence } from './music'
 import { useBuzz } from './useBuzz'
 import { useSettings } from './lib/settings'
 import { C } from './theme'
@@ -9,7 +10,7 @@ import { useMemo, useState } from 'react'
 import { Image, ImageBackground, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ART } from './art'
-import { onBoard, toSq } from './engine3/geometry'
+import { onBoard, toSq, fromSq } from './engine3/geometry'
 import { legalAbilities, legalMoves, legalStoneWallCastle, snapshot } from './engine3/notchess3'
 import type { Action, Player, Setup as Setup3, Square } from './engine3/types'
 import { SPECIAL } from './specialArt'
@@ -32,6 +33,7 @@ export default function Three({ exit, remote }: { exit(): void; remote?: Remote 
   const s = useMemo(() => snapshot(actions, setup), [actions, setup])
   useBuzz(s.pieces.map((p) => p.color), s.turn, s.inCheck, remote?.you, Boolean(s.result))
   const fx = useAbilityFx(s)
+  useGameSilence()
   const targets = useMemo(() => (from && !picks ? legalMoves(actions, from, setup) : []), [actions, from, picks, setup])
   const abilities = useMemo(() => (from ? legalAbilities(actions, from, setup) : []), [actions, from, setup])
   const wall = from ? legalStoneWallCastle(actions, from, setup) : undefined
@@ -61,15 +63,18 @@ export default function Three({ exit, remote }: { exit(): void; remote?: Remote 
               if (!onBoard(x, y)) return null
               const sq = toSq(x, y), p = s.pieces.find((q) => q.square === sq)
               const hot = targets.some((t) => t.to === sq) || aim.includes(sq)
+              const moved = s.lastMove?.to === sq
+              const [fx0, fy0] = moved ? fromSq(s.lastMove!.from) : [x, y]
               return (
-                <Pressable key={sq} onPress={() => tap(sq)} style={{ position: 'absolute', left: x * cw, top: (13 - y) * ch, width: cw, height: ch, alignItems: 'center', justifyContent: 'center', backgroundColor: from === sq ? C.select : hot && settings.showLegalMoves ? (p ? C.capture : C.move) : (x + y) % 2 ? board.light : board.dark }}>
+                <Pressable key={sq} onPress={() => tap(sq)} style={{ position: 'absolute', left: x * cw, top: (13 - y) * ch, width: cw, height: ch, zIndex: moved ? 5 : 0, alignItems: 'center', justifyContent: 'center', backgroundColor: from === sq ? C.select : hot ? (p ? C.capture : C.move) : (x + y) % 2 ? board.light : board.dark }}>
                   {p?.special && !p.hidden && <SpecialTint mine={p.color === (remote?.you ?? s.turn)} />}
                   <Marks effects={s.effects} id={p?.id} square={sq} size={cw} />
                   {fx.squares.includes(sq) && <Flash />}
-                  {p && <>
+                  {p && <Slide key={moved ? s.history.length : 'still'} dx={(fx0 - x) * cw} dy={(y - fy0) * ch}>
                     <View style={{ position: 'absolute', width: cw * 0.95, height: cw * 0.95, bottom: (ch - cw) / 4, borderRadius: cw, borderWidth: 3, backgroundColor: '#00000055', borderColor: COLORS[p.color] }} />
                     <Image source={(p.special && SPECIAL[p.special]) || ART.w[p.type]} fadeDuration={0} style={{ width: cw * 1.25, height: Math.min(ch, cw * 1.6) }} resizeMode="contain" />
-                  </>}
+                  </Slide>}
+                  {hot && <Dot size={cw} capture={!!p} />}
                 </Pressable>
               )
             })}

@@ -25,7 +25,7 @@ export default function Settings({ signedIn }: { signedIn: boolean }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {([['en', 'English'], ['fr', 'Français'], ['ar', 'العربية']] as const).map(([k, label]) => <Btn key={k} quiet={lang !== k} label={label} onPress={() => setLang(k)} />)}
       </View>
-      {([['showLegalMoves', 'Show legal moves'], ['autoQueen', 'Always promote to queen']] as const).map(([key, label]) => (
+      {([['autoQueen', 'Always promote to queen']] as const).map(([key, label]) => (
         <View key={key} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Text style={{ color: C.text, flex: 1 }}>{tr(label)}</Text>
           <Switch value={s[key]} onValueChange={(v) => updateSettings({ [key]: v })} trackColor={{ true: C.purple, false: C.deep }} thumbColor={C.glow} />

@@ -16,7 +16,8 @@ import type { Action } from './engine/types'
 import { SPECIAL } from './specialArt'
 import { C, S } from './theme'
 import { Btn, useLang } from './ui'
-import { Banner, Flash, Marks, SpecialTint, useAbilityFx } from './effects'
+import { Banner, Dot, Flash, Marks, SpecialTint, useAbilityFx } from './effects'
+import { useGameSilence } from './music'
 import { useBuzz } from './useBuzz'
 
 const KEY = 'notchess.puzzles.v1'
@@ -81,6 +82,7 @@ function Play({ puzzle, win, back, next, go }: { puzzle: Puzzle; win(id: string)
   const game = useChessGame(setup, { actions, color: 'w', send: judge })
   useBuzz(game.pieces.map((p) => p.color), game.turn, game.inCheck, 'w', state === 'done' || state === 'wrong')
   const fx = useAbilityFx(game)
+  useGameSilence()
   const { width } = useWindowDimensions()
   const theme = BOARDS[useSettings().boardTheme]
   const cell = Math.floor((Math.min(width, 560) - 36) / 8)
@@ -100,6 +102,7 @@ function Play({ puzzle, win, back, next, go }: { puzzle: Puzzle; win(id: string)
                 <Marks effects={game.effects} id={p?.id} square={sq} size={cell} />
                 {fx.squares.includes(sq) && <Flash />}
                 {p && <Image source={(p.special && SPECIAL[p.special]) || ART[p.color][p.type]} fadeDuration={0} style={{ width: cell, height: cell }} resizeMode="contain" />}
+                {hot && <Dot size={cell} capture={!!p} />}
               </Pressable>
             )
           })}

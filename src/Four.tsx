@@ -1,7 +1,8 @@
 import { BOARDS } from './lib/boards'
 import { BigBoard } from './game'
 import { ask } from './popup'
-import { Banner, Flash, Marks, SpecialTint, useFx } from './effects'
+import { Banner, Dot, Slide, Flash, Marks, SpecialTint, useFx } from './effects'
+import { useGameSilence } from './music'
 import { useBuzz } from './useBuzz'
 import { useSettings } from './lib/settings'
 import { C } from './theme'
@@ -26,13 +27,16 @@ export default function Four({ army, exit }: { army: string[]; exit(): void }) {
   const board = BOARDS[settings.boardTheme]
   const over = s.winner !== undefined
   const fx = useFx()
+  useGameSilence()
+  const [last, setLast] = useState<Move>()
   const act = (m: Move) => {
     const n = apply(s, m)
     const count = (x: typeof s) => x.b.filter(Boolean).length, guards = (x: typeof s) => x.b.filter((p) => p?.s === 'guardian').length
-    const text = m.kind ? LABEL[m.kind] + '!' : guards(n) < guards(s) ? 'Guardian down!' : n.shadows.length > s.shadows.length ? 'Shadow Escape!'
+    const text = m.kind ? ({ tele: 'Telekinesis!', swap: 'King swap!', freeze: 'Frozen!', wall: 'Stone wall!', castle: 'Castle!', shadow: 'Shadow strike!' } as Record<string, string>)[m.kind] : guards(n) < guards(s) ? 'Guardian down!' : n.shadows.length > s.shadows.length ? 'Shadow Escape!'
       : n.ashes.length > s.ashes.length ? 'The Phoenix will rise again!' : count(s) - count(n) > 1 ? 'Bomber! Both pieces destroyed'
       : n.trails.length > s.trails.length ? 'Ice trail!' : ''
     if (text) fx.show(text, [m.from, m.to])
+    setLast(m)
     setS(n)
   }
   const effects = [...s.walls.map((w) => ({ type: 'stoneWall', squares: w.sq.map(String) })), ...s.trails.map((t) => ({ type: 'iceTrail', squares: t.sq.map(String) })),
@@ -63,15 +67,18 @@ export default function Four({ army, exit }: { army: string[]; exit(): void }) {
               const x = i % N, y = Math.floor(i / N)
               if (!onBoard(x, y)) return null
               const target = moves.some((m) => m.from === from && m.to === i)
+              const moved = last?.to === i
+              const src = moved ? last!.from : i
               return (
-                <Pressable key={i} onPress={() => tap(i)} style={{ position: 'absolute', left: x * cw, top: y * ch, width: cw, height: ch, alignItems: 'center', justifyContent: 'center', backgroundColor: from === i ? C.select : target && settings.showLegalMoves ? (p ? C.capture : C.move) : (x + y) % 2 ? board.dark : board.light }}>
+                <Pressable key={i} onPress={() => tap(i)} style={{ position: 'absolute', left: x * cw, top: y * ch, width: cw, height: ch, zIndex: moved ? 5 : 0, alignItems: 'center', justifyContent: 'center', backgroundColor: from === i ? C.select : target ? (p ? C.capture : C.move) : (x + y) % 2 ? board.dark : board.light }}>
                   {p?.s && <SpecialTint mine={p.c === 0} />}
                   <Marks effects={effects} id={p ? String(p.id) : undefined} square={String(i)} size={cw} />
                   {fx.squares.includes(i) && <Flash />}
-                  {p && <>
+                  {p && <Slide key={moved ? `${last!.from}-${last!.to}` : 'still'} dx={(src % N - x) * cw} dy={(Math.floor(src / N) - y) * ch}>
                     <View style={{ position: 'absolute', width: cw * 0.95, height: cw * 0.95, bottom: (ch - cw) / 4, borderRadius: cw, borderWidth: 3, backgroundColor: '#00000055', borderColor: COLORS[p.c] }} />
                     <Image source={(p.s && SPECIAL[p.s]) || ART.w[p.t]} fadeDuration={0} style={{ width: cw * 1.25, height: Math.min(ch, cw * 1.6) }} resizeMode="contain" />
-                  </>}
+                  </Slide>}
+                  {target && <Dot size={cw} capture={!!p} />}
                 </Pressable>
               )
             })}
