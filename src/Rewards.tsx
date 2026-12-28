@@ -15,7 +15,7 @@ const confirm = (title: string, yes: () => void) => ask(title, '', yes)
 const ink = { color: '#4A2C12', fontSize: 14, fontWeight: '700' as const, textAlign: 'center' as const }
 const CURRENCY = { gold: require('../assets/ui/coins.png'), gems: require('../assets/ui/gems.png'), fragments: require('../assets/ui/fragments.png') }
 
-const KING_URL = 'https://jyxgzubxblnzvhzfbtil.supabase.co/storage/v1/object/public/skins/goldenking.png'
+export const KING_URL = 'https://jyxgzubxblnzvhzfbtil.supabase.co/storage/v1/object/public/skins/goldenking.png'
 // Falls back to the bundled pass art when offline
 function GoldenKing() {
   const [failed, setFailed] = useState(false)

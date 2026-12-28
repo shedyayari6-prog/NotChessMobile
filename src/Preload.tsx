@@ -39,6 +39,7 @@ const ART = [
   require('../assets/ui/bot-card.webp'),
   require('../assets/ui/casual-card.webp'),
   require('../assets/ui/coins.png'),
+  require('../assets/ui/golden-king-cut.png'),
   require('../assets/ui/common.png'),
   require('../assets/ui/four-bots-card.jpg'),
   require('../assets/ui/four-card.webp'),

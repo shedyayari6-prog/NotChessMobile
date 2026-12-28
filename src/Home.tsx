@@ -8,12 +8,16 @@ import type { Setup } from './engine/types'
 import { supabase } from './lib/supabase'
 import { Btn, tr, useLang } from './ui'
 import Settings from './Settings'
+import { MusicButton } from './music'
 import Login from './Login'
+import MainPage, { type Player } from './MainPage'
+import { loadBoard, loadCompetitive, loadPosition, type BoardRow, type Competitive, type Position } from './services/competitive'
 import { ask, popup } from './popup'
 import { deleteArmy, listArmies, type Army } from './services/armies'
 
 const text = { color: 'white', fontSize: 16, fontWeight: '700' as const }
 const TAB_ART = {
+  Home: require('../assets/ui/logo.png'),
   Play: require('../assets/pieces/ivory/king.png'), Army: require('../assets/pieces/ivory/knight.png'),
   Rewards: require('../assets/ui/coins.png'), Profile: require('../assets/pieces/ivory/pawn.png'),
 }
@@ -26,7 +30,7 @@ const MODES = [
   ['four', 'Four players', require('../assets/ui/four-bots-card.jpg')],
   ['online', 'Online', require('../assets/ui/ranked-card.webp')],
 ] as const
-const TABS = ['Play', 'Army', 'Rewards', 'Profile'] as const
+const TABS = ['Home', 'Play', 'Army', 'Rewards', 'Profile'] as const
 
 // screens that need an account, with what the player gets by signing in
 const LOCKED: Partial<Record<Start['mode'], string>> = {
@@ -38,7 +42,10 @@ const LOCKED: Partial<Record<Start['mode'], string>> = {
 export default function Home({ play, active }: { play(s: Start): void; active: boolean }) {
   const [session, setSession] = useState<Session | null>(null)
   const [note, setNote] = useState('')
-  const [info, setInfo] = useState('')
+  const [player, setPlayer] = useState<Player>()
+  const [stats, setStats] = useState<Competitive>()
+  const [position, setPosition] = useState<Position | null>()
+  const [board, setBoard] = useState<BoardRow[]>([])
   const [wallet, setWallet] = useState<Record<string, number>>()
   const [armies, setArmies] = useState<Army[]>([])
   const [pick, setPick] = useState<{ w?: Army; b?: Army }>({})
@@ -57,12 +64,17 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
       listArmies(),
     ])
     if (p.error || w.error) throw p.error ?? w.error
-    setInfo(`${p.data.username}, level ${p.data.level}, ${p.data.experience} XP`)
+    setPlayer(p.data)
     setWallet(w.data)
     setArmies(a as Army[])
+    // fetched last so a ranking problem never hides the wallet or armies
+    const [c, pos, top] = await Promise.all([loadCompetitive(), loadPosition('global'), loadBoard('global', 0, 10)])
+    setBoard(top)
+    setStats(c)
+    setPosition(pos)
   }
   const run = (job: () => Promise<unknown>) => { setNote(''); job().catch((e) => setNote(e.message)) }
-  useEffect(() => { setInfo(''); setWallet(undefined); setArmies([]); setPick({}); run(load) }, [id])
+  useEffect(() => { setPlayer(undefined); setStats(undefined); setPosition(undefined); setBoard([]); setWallet(undefined); setArmies([]); setPick({}); run(load) }, [id])
 
   useEffect(() => { if (active) run(load) }, [active])
 
@@ -75,13 +87,16 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
 
   useEffect(() => { if (note) popup('Something went wrong', note, 'error') }, [note])
   useLang()
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Play')
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Home')
   const link = (label: string, mode: Start['mode']) => <Btn label={label} onPress={() => start(mode)} />
   return (
     <ImageBackground source={require('../assets/ui/main_menu_background.png')} style={{ flex: 1, backgroundColor: C.bg }}>
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg + 'cc' }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-        <Image source={require('../assets/ui/logo.png')} style={{ width: '100%', height: 90 }} resizeMode="contain" />
+        <View style={{ justifyContent: 'center' }}>
+          <Image source={require('../assets/ui/logo.png')} style={{ width: '100%', height: 90 }} resizeMode="contain" />
+          <View style={{ position: 'absolute', right: 0 }}><MusicButton /></View>
+        </View>
         {wallet && <View style={{ flexDirection: 'row', gap: 10 }}>
           {([['gold', require('../assets/ui/coins.png')], ['gems', require('../assets/ui/gems.png')], ['fragments', require('../assets/ui/fragments.png')]] as const).map(([k, art]) => (
             <View key={k} style={{ flex: 1, height: 36, marginLeft: 8, justifyContent: 'center', borderRadius: 12, backgroundColor: '#0B0717EE', borderWidth: 2, borderColor: C.dark }}>
@@ -139,9 +154,10 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
           {link('Missions', 'missions')}
           {link('Puzzles', 'puzzles')}
         </>}
+        {tab === 'Home' && <MainPage session={session} player={player} stats={stats} position={position} board={board} open={start} />}
         {tab === 'Profile' && <>
           {session ? <>
-            <Text style={[S.panel, S.title]}>{info}</Text>
+            <Text style={[S.panel, S.title]}>{player ? `${player.username}, level ${player.level}, ${player.experience} XP` : ''}</Text>
             {link('Rank and leaderboard', 'rank')}
             <Btn label="Refresh" onPress={() => run(load)} />
             <Btn quiet label="Sign out" onPress={() => ask('Sign out?', 'You will need to log in again.', () => run(async () => supabase?.auth.signOut()))} />
@@ -149,6 +165,10 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
         </>}
         {tab === 'Profile' && <Settings signedIn={Boolean(session)} />}
       </ScrollView>
+      {/* outside the scroll view so it stays in reach */}
+      {tab === 'Home' && <Pressable onPress={() => setTab('Play')} accessibilityRole="button" style={({ pressed }) => [S.goldRim, { marginHorizontal: 16, marginVertical: 8, borderRadius: 18, backgroundColor: '#8B5428', paddingVertical: 12, transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
+        <Text style={[S.title, { fontSize: 24 }]}>{tr('Play')}</Text>
+      </Pressable>}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#1A1030', borderTopWidth: 3, borderColor: '#4A2F80' }}>
         {TABS.map((t) => {
           const on = tab === t

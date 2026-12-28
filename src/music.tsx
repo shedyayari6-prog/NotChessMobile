@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { AppState, Pressable, Text, View } from 'react-native'
+import { AppState, Modal, Pressable, Text, View } from 'react-native'
 import { S } from './theme'
 import { Btn } from './ui'
 
@@ -51,18 +51,23 @@ export function MusicButton() {
   if (games) return null
   const step = (d: number) => save({ on: true, volume: Math.round(Math.max(0.1, Math.min(1, volume + d)) * 10) / 10 })
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', right: 10, bottom: 110, alignItems: 'flex-end', gap: 8 }}>
-      {open && <View style={[S.panel, S.goldRim, { width: 250, gap: 10 }]}>
-        <Text style={S.title}>Music {on ? `${Math.round(volume * 100)}%` : 'off'}</Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Btn quiet label="−" onPress={() => step(-0.1)} />
-          <Btn quiet label="+" onPress={() => step(0.1)} />
-        </View>
-        <Btn label={on ? 'Stop music' : 'Play music'} onPress={() => save({ on: !on })} />
-      </View>}
-      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel="Music settings" style={[S.goldRim, { width: 48, height: 48, borderRadius: 24, backgroundColor: '#3B1C74', alignItems: 'center', justifyContent: 'center' }]}>
+    <>
+      {/* a modal, so the panel is never clipped by the row the button sits in */}
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable onPress={() => setOpen(false)} accessibilityLabel="Close music settings" style={{ flex: 1, backgroundColor: '#07030FAA', alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable style={[S.panel, S.goldRim, { width: 250, gap: 10 }]}>
+            <Text style={S.title}>Music {on ? `${Math.round(volume * 100)}%` : 'off'}</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Btn quiet label="−" onPress={() => step(-0.1)} />
+              <Btn quiet label="+" onPress={() => step(0.1)} />
+            </View>
+            <Btn label={on ? 'Stop music' : 'Play music'} onPress={() => save({ on: !on })} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Music settings" style={[S.goldRim, { width: 48, height: 48, borderRadius: 24, backgroundColor: '#3B1C74', alignItems: 'center', justifyContent: 'center' }]}>
         <Text style={{ fontSize: 22 }}>{on ? '🎵' : '🔇'}</Text>
       </Pressable>
-    </View>
+    </>
   )
 }

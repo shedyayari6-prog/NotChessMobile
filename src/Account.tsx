@@ -21,7 +21,7 @@ const name = (id: string) => CATALOG.find((c) => c.id === id)?.name ?? id
 const packArt = (p: PackType) => (p.tier === 'premium' ? require('../assets/ui/legendary.png') : require('../assets/ui/common.png'))
 
 // Platinum shares the purple crest, as on the website
-const RANK_ART: Record<string, number> = {
+export const RANK_ART: Record<string, number> = {
   Bronze: require('../assets/ui/rank-bronze.png'), Silver: require('../assets/ui/rank-silver.png'), Gold: require('../assets/ui/rank-gold.png'),
   Platinum: require('../assets/ui/rank-diamond.png'), Diamond: require('../assets/ui/rank-diamond.png'), Master: require('../assets/ui/rank-master.png'),
 }

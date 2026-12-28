@@ -23,7 +23,7 @@ import { visualForPiece, type EquippedVisuals } from './src/skins/types'
 import { Loading } from './src/game'
 import Intro from './src/Intro'
 import Preload from './src/Preload'
-import { MusicButton, useGameSilence, useMenuMusic } from './src/music'
+import { useGameSilence, useMenuMusic } from './src/music'
 import { Banner, Dot, Slide, Flash, Marks, say, SpecialTint, useAbilityFx } from './src/effects'
 import { useBuzz } from './src/useBuzz'
 import { ask, popup, Popups } from './src/popup'
@@ -149,7 +149,6 @@ export default function App() {
       {at?.mode === 'skins' ? <Skins exit={exit} /> : at?.mode === 'puzzles' ? <Puzzles exit={exit} /> : at?.mode === 'army' || at?.mode === 'packs' || at?.mode === 'rank' ? <Account section={at.mode} exit={exit} /> : at?.mode === 'pass' || at?.mode === 'arcane' || at?.mode === 'missions' ? <Rewards section={at.mode} exit={exit} /> : at?.mode === 'three' ? <Three exit={exit} /> : at?.mode === 'online' ? <Online armyId={at.armyId} Game={Game} exit={exit} /> : at?.mode === 'four' ? <Four army={at.army} exit={exit} /> : at?.mode === 'cards' ? <Cards exit={exit} /> : at && <Game setup={at.setup} bot={at.mode === 'bot'} exit={exit} />}
       </>}
       {veil && <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: C.bg, justifyContent: 'center' }}><Loading /></View>}
-      {loaded && <MusicButton />}
       <Popups />
       {intro && <Intro done={() => setIntro(false)} />}
     </SafeAreaProvider>
