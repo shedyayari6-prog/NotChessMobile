@@ -10,10 +10,10 @@ export const rarity = (r: string) => RARITY[r.toLowerCase()] ?? C.violet
 
 export function Screen({ title, exit, loading, background, children }: { title: string; background?: number; exit(): void; loading?: boolean; children: ReactNode }) {
   return (
-    <ImageBackground source={background} style={{ flex: 1, backgroundColor: C.bg }}>
-    <SafeAreaView style={{ flex: 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 10, backgroundColor: '#2A1A52', ...lip('#0A0614') }}>
-        <Pressable onPress={exit} accessibilityLabel="Back" style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#D9455F', alignItems: 'center', justifyContent: 'center', ...lip('#7A1A2D') }}><Text style={[S.title, { fontSize: 24 }]}>‹</Text></Pressable>
+    <ImageBackground source={background ?? require('../assets/ui/army-bg.jpg')} resizeMode="cover" style={{ flex: 1, backgroundColor: C.bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#170D2D99' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', margin: 8, padding: 8, borderRadius: 18, borderWidth: 2, borderColor: C.gold, backgroundColor: C.panel, ...lip('#A96A25', 6) }}>
+        <Pressable onPress={exit} accessibilityLabel="Back" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 2, borderColor: C.gold, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center', ...lip('#170D2D') }}><Text style={[S.title, { fontSize: 24 }]}>‹</Text></Pressable>
         <Text style={[S.title, { flex: 1, fontSize: 22, marginRight: 44 }]}>{title}</Text>
       </View>
       <ScrollView contentContainerStyle={{ padding: 14, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">{loading ? <Loading /> : children}</ScrollView>

@@ -1,7 +1,7 @@
 // Arcane Arena tokens
 export const C = {
-  bg: '#100B20', panel: '#19112D', deep: '#251644', purple: '#7038C7', violet: '#A56BFF', glow: '#C5A1FF',
-  gold: '#E9BD66', text: '#F2ECFF', muted: '#B9A9D5', light: '#D8CBEA', dark: '#57416F',
+  bg: '#170D2D', panel: '#32165F', deep: '#241047', purple: '#7435CF', violet: '#A56BFF', glow: '#C5A1FF',
+  gold: '#FFD45A', text: '#FFF0D0', muted: '#B9A9D5', light: '#D8CBEA', dark: '#57416F',
   select: '#E9BD66', last: '#A995D1', move: '#A56BFF', capture: '#B8246B', ability: '#FF8A3D',
 }
 
@@ -9,7 +9,7 @@ export const C = {
 export const lip = (color: string, depth = 5) => ({ borderBottomWidth: depth, borderBottomColor: color })
 export const S = {
   title: { color: '#fff', fontSize: 18, fontWeight: '900', textAlign: 'center', textShadowColor: '#07030F', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 1 },
-  panel: { backgroundColor: '#1F1538EE', borderRadius: 18, borderWidth: 2, borderColor: '#4A2F80', ...lip('#0A0614'), padding: 12 },
-  goldRim: { borderWidth: 2, borderColor: C.gold, ...lip('#8A5A17', 6) },
-  field: { backgroundColor: '#0B0717', color: C.text, borderRadius: 14, borderWidth: 2, borderColor: C.dark, padding: 14, fontSize: 16 },
+  panel: { backgroundColor: '#32165FF2', borderRadius: 18, borderWidth: 2, borderColor: '#A96A25', ...lip('#0E0620', 6), boxShadow: '0 6px 12px #0008, inset 0 2px 0 #ffffff22', padding: 12 },
+  goldRim: { borderWidth: 3, borderColor: C.gold, ...lip('#A96A25', 7) },
+  field: { backgroundColor: '#170D2D', color: C.text, borderRadius: 14, borderWidth: 2, borderColor: '#A96A25', padding: 14, fontSize: 16 },
 } as const

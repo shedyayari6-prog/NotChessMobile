@@ -1,4 +1,4 @@
-import { C, S } from './theme'
+import { C, S, lip } from './theme'
 import Shop from './Shop'
 import { Backdrop, Enter, Logo, NavBar, Resource, WoodButton } from './menu'
 import type { Session } from '@supabase/supabase-js'
@@ -113,11 +113,11 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
           {[...MODES].reverse().map(([mode, label, art]) => {
             const hero = mode === 'online'
             return (
-              <Pressable key={mode} onPress={() => start(mode)} accessibilityRole="button" style={({ pressed }) => ({ width: hero ? '100%' : '48%', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-                <View style={[S.goldRim, { borderRadius: 20, overflow: 'hidden', backgroundColor: C.panel }]}>
-                  <Image source={art} style={{ width: '100%', height: undefined, aspectRatio: 16 / 9 }} resizeMode="cover" />
-                  <View style={{ backgroundColor: hero ? '#8B5428' : C.deep, paddingVertical: hero ? 14 : 9, paddingHorizontal: 6, borderTopWidth: 2, borderColor: C.gold }}>
-                    <Text style={[S.title, { fontSize: hero ? 24 : 15 }]}>{tr(label)}</Text>
+              <Pressable key={mode} onPress={() => start(mode)} accessibilityRole="button" style={({ pressed }) => ({ width: hero ? '100%' : '48%', padding: 4, borderRadius: 22, borderWidth: 2, borderColor: '#FFF0A3', backgroundColor: C.gold, ...lip('#A96A25', pressed ? 3 : 8), boxShadow: hero ? `0 0 18px ${C.purple}` : '0 6px 10px #0009', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                <View style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: C.panel, borderWidth: 2, borderColor: '#170D2D' }}>
+                  <Image source={art} style={{ width: '100%', height: undefined, aspectRatio: hero ? 16 / 9 : 4 / 3 }} resizeMode="cover" />
+                  <View style={{ minHeight: hero ? 56 : 48, justifyContent: 'center', backgroundColor: hero ? C.purple : C.panel, paddingHorizontal: 6, borderTopWidth: 3, borderColor: C.gold }}>
+                    <Text numberOfLines={2} style={[S.title, { fontSize: hero ? 28 : 16, color: C.text }]}>{tr(label)}</Text>
                   </View>
                 </View>
               </Pressable>

@@ -25,7 +25,7 @@ export const tr = (s: string) => (lang === 'en' ? s : rows.find((r) => r[0] === 
 export function Btn({ label, onPress, quiet }: { label: string; onPress(): void; quiet?: boolean }) {
   useLang()
   // [face, shine, rim, lip]
-  const [face, shine, rim, edge] = quiet ? ['#3A2766', '#4C358A', '#6A4BAE', '#170E2E'] : ['#8B5428', 'transparent', '#C48A4E', '#3F2109']
+  const [face, shine, rim, edge] = quiet ? ['#4A2090', '#7435CF', '#A96A25', '#170D2D'] : ['#8B5428', 'transparent', '#FFD45A', '#A96A25']
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 54, minWidth: 110, paddingHorizontal: 20, justifyContent: 'center', alignItems: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: face, borderWidth: 2, borderColor: rim, ...lip(edge, pressed ? 2 : 6), transform: [{ translateY: pressed ? 4 : 0 }] })}>
       {!quiet && <Image source={require('../assets/ui/wood.png')} resizeMode="stretch" style={{ position: 'absolute', width: '100%', height: '100%' }} />}
