@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Animated, Easing, Text, View } from 'react-native'
+import { Animated, Easing, View } from 'react-native'
+import { Text } from './text'
 import { useLoop } from './game'
 import { S } from './theme'
 import { useLang } from './ui'

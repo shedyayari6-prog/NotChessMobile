@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Animated, Easing, ImageBackground, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native'
+import { Animated, Easing, ImageBackground, ScrollView, View, type ScrollViewInstance } from 'react-native'
+import { Text } from './text'
+import { Pressable } from './tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { C, S, lip } from './theme'
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Vibration } from 'react-native'
+import { clack } from './tap'
 
 // iOS ignores the durations and only honours the number of pulses
 const PATTERN = { turn: 60, ate: [0, 90], lost: [0, 120, 90, 120], check: [0, 250, 100, 250, 100, 250] }
@@ -17,6 +18,8 @@ export function useBuzz<T>(pieces: T[], turn: T, check: boolean, me?: T, over = 
       if (myTurn && me !== undefined) Vibration.vibrate(PATTERN.turn)
       return
     }
+    // every move in every mode sounds like a button press
+    if (was.pieces.length !== pieces.length || was.turn !== turn) clack()
     const fewer = pieces.length < was.pieces.length
     const lost = me !== undefined && count(pieces, true) < count(was.pieces, true)
     const ate = me === undefined ? fewer : was.turn === me && count(pieces, false) < count(was.pieces, false)

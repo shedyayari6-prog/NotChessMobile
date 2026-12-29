@@ -7,7 +7,9 @@ import { useBuzz } from './useBuzz'
 import { useSettings } from './lib/settings'
 import { C } from './theme'
 import { useMemo, useState } from 'react'
-import { Image, ImageBackground, Pressable, Text, View } from 'react-native'
+import { Image, ImageBackground, View } from 'react-native'
+import { Text } from './text'
+import { Pressable } from './tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ART } from './art'
 import { onBoard, toSq, fromSq } from './engine3/geometry'
@@ -66,7 +68,7 @@ export default function Three({ exit, remote }: { exit(): void; remote?: Remote 
               const moved = s.lastMove?.to === sq
               const [fx0, fy0] = moved ? fromSq(s.lastMove!.from) : [x, y]
               return (
-                <Pressable key={sq} onPress={() => tap(sq)} style={{ position: 'absolute', left: x * cw, top: (13 - y) * ch, width: cw, height: ch, zIndex: moved ? 5 : 0, alignItems: 'center', justifyContent: 'center', backgroundColor: from === sq ? C.select : hot ? (p ? C.capture : C.move) : (x + y) % 2 ? board.light : board.dark }}>
+                <Pressable silent key={sq} onPress={() => tap(sq)} style={{ position: 'absolute', left: x * cw, top: (13 - y) * ch, width: cw, height: ch, zIndex: moved ? 5 : 0, alignItems: 'center', justifyContent: 'center', backgroundColor: from === sq ? C.select : hot ? (p ? C.capture : C.move) : (x + y) % 2 ? board.light : board.dark }}>
                   {p?.special && !p.hidden && <SpecialTint mine={p.color === (remote?.you ?? s.turn)} />}
                   <Marks effects={s.effects} id={p?.id} square={sq} size={cw} />
                   {fx.squares.includes(sq) && <Flash />}

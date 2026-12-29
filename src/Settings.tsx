@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Image, Pressable, Switch, Text, TextInput, View } from 'react-native'
+import { Image, Switch, View } from 'react-native'
+import { Text, TextInput } from './text'
+import { Pressable } from './tap'
 import { BOARDS } from './lib/boards'
 import { updateSettings, useSettings, type Settings as Prefs } from './lib/settings'
 import { supabase } from './lib/supabase'

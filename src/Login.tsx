@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Image, View } from 'react-native'
+import { Text, TextInput } from './text'
+import { Pressable } from './tap'
 import { supabase } from './lib/supabase'
 import { C, S } from './theme'
 import { Btn, tr, useLang } from './ui'

@@ -1,7 +1,11 @@
-import { C, S, lip } from './theme'
+import { C, S } from './theme'
+import Shop from './Shop'
+import { Backdrop, Enter, Logo, NavBar, Resource, WoodButton } from './menu'
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
-import { Image, ImageBackground, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { Image, KeyboardAvoidingView, Modal, ScrollView, View } from 'react-native'
+import { Text } from './text'
+import { Pressable } from './tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { armiesToSetup, classicArmy } from './army/rules'
 import type { Setup } from './engine/types'
@@ -46,6 +50,7 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
   const [stats, setStats] = useState<Competitive>()
   const [position, setPosition] = useState<Position | null>()
   const [board, setBoard] = useState<BoardRow[]>([])
+  const [shop, setShop] = useState<'gold' | 'gems'>()
   const [wallet, setWallet] = useState<Record<string, number>>()
   const [armies, setArmies] = useState<Army[]>([])
   const [pick, setPick] = useState<{ w?: Army; b?: Army }>({})
@@ -90,21 +95,20 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
   const [tab, setTab] = useState<(typeof TABS)[number]>('Home')
   const link = (label: string, mode: Start['mode']) => <Btn label={label} onPress={() => start(mode)} />
   return (
-    <ImageBackground source={require('../assets/ui/main_menu_background.png')} style={{ flex: 1, backgroundColor: C.bg }}>
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg + 'cc' }}>
+    <Backdrop active={active}>
+    <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <View style={{ justifyContent: 'center' }}>
-          <Image source={require('../assets/ui/logo.png')} style={{ width: '100%', height: 90 }} resizeMode="contain" />
-          <View style={{ position: 'absolute', right: 0 }}><MusicButton /></View>
+          <Logo />
+          <View style={{ position: 'absolute', right: 0, top: 4, padding: 3, borderRadius: 40, borderWidth: 3, borderColor: '#D99A28', backgroundColor: '#3C1872', boxShadow: '0 4px 10px #000A' }}><MusicButton /></View>
         </View>
+        <Shop open={shop} close={() => setShop(undefined)} onBought={setWallet} />
         {wallet && <View style={{ flexDirection: 'row', gap: 10 }}>
           {([['gold', require('../assets/ui/coins.png')], ['gems', require('../assets/ui/gems.png')], ['fragments', require('../assets/ui/fragments.png')]] as const).map(([k, art]) => (
-            <View key={k} style={{ flex: 1, height: 36, marginLeft: 8, justifyContent: 'center', borderRadius: 12, backgroundColor: '#0B0717EE', borderWidth: 2, borderColor: C.dark }}>
-              <Image source={art} style={{ position: 'absolute', left: -12, width: 40, height: 40 }} resizeMode="contain" />
-              <Text numberOfLines={1} style={[S.title, { fontSize: 15, paddingLeft: 24 }]}>{wallet[k]}</Text>
-            </View>
+            <Resource key={k} art={art} value={wallet[k]} label={`Get ${k}`} add={k === 'fragments' ? undefined : () => setShop(k)} />
           ))}
         </View>}
+        <Enter key={tab}>
         {tab === 'Play' && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 }}>
           {[...MODES].reverse().map(([mode, label, art]) => {
             const hero = mode === 'online'
@@ -148,11 +152,9 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
           ))}
         </>}
         {tab === 'Rewards' && <>
-          {link('NotPawn Pass', 'pass')}
-          {link('Packs', 'packs')}
-          {link('Arcane Machine', 'arcane')}
-          {link('Missions', 'missions')}
-          {link('Puzzles', 'puzzles')}
+          {([['NotPawn Pass', 'pass', require('../assets/ui/crown.png')], ['Packs', 'packs', require('../assets/ui/common.png')], ['Arcane Machine', 'arcane', require('../assets/ui/menu-machine.png')], ['Missions', 'missions', require('../assets/ui/menu-scroll.png')], ['Puzzles', 'puzzles', require('../assets/ui/fragments.png')]] as const).map(([label, mode, icon]) => (
+            <WoodButton key={mode} label={tr(label).toUpperCase()} icon={icon} pair={mode === 'packs'} onPress={() => start(mode)} />
+          ))}
         </>}
         {tab === 'Home' && <MainPage session={session} player={player} stats={stats} position={position} board={board} open={start} />}
         {tab === 'Profile' && <>
@@ -164,22 +166,13 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
           </> : <Login />}
         </>}
         {tab === 'Profile' && <Settings signedIn={Boolean(session)} />}
+        </Enter>
       </ScrollView>
       {/* outside the scroll view so it stays in reach */}
       {tab === 'Home' && <Pressable onPress={() => setTab('Play')} accessibilityRole="button" style={({ pressed }) => [S.goldRim, { marginHorizontal: 16, marginVertical: 8, borderRadius: 18, backgroundColor: '#8B5428', paddingVertical: 12, transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
         <Text style={[S.title, { fontSize: 24 }]}>{tr('Play')}</Text>
       </Pressable>}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#1A1030', borderTopWidth: 3, borderColor: '#4A2F80' }}>
-        {TABS.map((t) => {
-          const on = tab === t
-          return (
-            <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[{ flex: on ? 1.5 : 1, height: on ? 82 : 66, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 6 }, on && { backgroundColor: C.purple, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderTopWidth: 3, borderColor: C.gold, ...lip('#3B1C74', 4) }]}>
-              <Image source={TAB_ART[t]} style={{ width: on ? 46 : 34, height: on ? 46 : 34, opacity: on ? 1 : 0.6 }} resizeMode="contain" />
-              <Text numberOfLines={1} style={[S.title, { fontSize: on ? 14 : 11, color: on ? '#fff' : C.muted }]}>{tr(t)}</Text>
-            </Pressable>
-          )
-        })}
-      </View>
+      <NavBar<(typeof TABS)[number]> tabs={TABS} tab={tab} art={TAB_ART} label={(t) => tr(t)} onTab={setTab} />
     </SafeAreaView>
     <Modal visible={!!gate} transparent animationType="slide" onRequestClose={() => setGate(undefined)}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#07030FEE' }}>
@@ -193,6 +186,6 @@ export default function Home({ play, active }: { play(s: Start): void; active: b
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
-    </ImageBackground>
+    </Backdrop>
   )
 }

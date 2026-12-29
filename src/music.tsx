@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { AppState, Modal, Pressable, Text, View } from 'react-native'
+import { AppState, Modal, View } from 'react-native'
+import { Text } from './text'
+import { Pressable } from './tap'
 import { S } from './theme'
 import { Btn } from './ui'
 

@@ -1,9 +1,13 @@
+import { useFonts } from 'expo-font'
+import { fontFiles } from './src/text'
 import { BOARDS } from './src/lib/boards'
 import { useSettings } from './src/lib/settings'
 import { C, S, lip } from './src/theme'
 import { Btn, useLang } from './src/ui'
 import { useEffect, useState } from 'react'
-import { Image, ImageBackground, Pressable, Text, View, useWindowDimensions } from 'react-native'
+import { Image, ImageBackground, View, useWindowDimensions } from 'react-native'
+import { Text } from './src/text'
+import { Pressable } from './src/tap'
 import * as Splash from 'expo-splash-screen'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import Account from './src/Account'
@@ -96,7 +100,7 @@ function Game({ setup, bot, exit, online, title, skins }: { skins?: Partial<Reco
           const at = (sq: string) => { const x = FILES.indexOf(sq[0]), y = 8 - Number(sq[1]); return flip ? [7 - x, 7 - y] : [x, y] }
           const from = moved ? at(game.lastMove!.from) : at(square)
           return (
-            <Pressable key={square} onPress={() => game.select(square)} accessibilityLabel={square}
+            <Pressable silent key={square} onPress={() => game.select(square)} accessibilityLabel={square}
               style={{ width: cell, height: cell, zIndex: moved ? 5 : 0, alignItems: 'center', justifyContent: 'center', backgroundColor: game.selected === square ? C.select : last ? C.last : (i + Math.floor(i / 8)) % 2 ? board.dark : board.light }}>
               {piece?.type === 'k' && piece.color === game.turn && game.inCheck && <View style={{ position: 'absolute', width: cell, height: cell, borderRadius: cell, backgroundColor: C.capture + 'aa' }} />}
               {piece?.special && !piece.hidden && <SpecialTint mine={piece.color === side} />}
@@ -140,7 +144,11 @@ export default function App() {
     setTimeout(() => setVeil(false), 450)
   }
   const exit = () => go(undefined)
-  useEffect(() => { Splash.hideAsync() }, [])
+  // keep the splash up until the fonts are ready, so text never swaps on screen
+  const [fonts, fontError] = useFonts(fontFiles)
+  const ready = fonts || !!fontError // a failed font falls back to the system one
+  useEffect(() => { if (ready) Splash.hideAsync() }, [ready])
+  if (!ready) return null
   return (
     <SafeAreaProvider>
       {!loaded ? <Preload done={() => setLoaded(true)} /> : <>

@@ -7,7 +7,9 @@ import { useBuzz } from './useBuzz'
 import { useSettings } from './lib/settings'
 import { C } from './theme'
 import { useEffect, useState } from 'react'
-import { Image, ImageBackground, Pressable, Text, View } from 'react-native'
+import { Image, ImageBackground, View } from 'react-native'
+import { Text } from './text'
+import { Pressable } from './tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ART } from './art'
 import { apply, botMove, inCheck, legalMoves, N, onBoard, start, type Move } from './bot/four'
@@ -70,7 +72,7 @@ export default function Four({ army, exit }: { army: string[]; exit(): void }) {
               const moved = last?.to === i
               const src = moved ? last!.from : i
               return (
-                <Pressable key={i} onPress={() => tap(i)} style={{ position: 'absolute', left: x * cw, top: y * ch, width: cw, height: ch, zIndex: moved ? 5 : 0, alignItems: 'center', justifyContent: 'center', backgroundColor: from === i ? C.select : target ? (p ? C.capture : C.move) : (x + y) % 2 ? board.dark : board.light }}>
+                <Pressable silent key={i} onPress={() => tap(i)} style={{ position: 'absolute', left: x * cw, top: y * ch, width: cw, height: ch, zIndex: moved ? 5 : 0, alignItems: 'center', justifyContent: 'center', backgroundColor: from === i ? C.select : target ? (p ? C.capture : C.move) : (x + y) % 2 ? board.dark : board.light }}>
                   {p?.s && <SpecialTint mine={p.c === 0} />}
                   <Marks effects={effects} id={p ? String(p.id) : undefined} square={String(i)} size={cw} />
                   {fx.squares.includes(i) && <Flash />}

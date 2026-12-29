@@ -1,10 +1,12 @@
 import { C, S } from './theme'
-import { Bar, Pop, Screen, rarity, useLoop } from './game'
+import { Bar, Pop, Screen, rarity } from './game'
 import { Btn } from './ui'
 import { ask, popup } from './popup'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Image, Modal, Text, View } from 'react-native'
-import { claimArcaneReward, claimMission, loadArcaneHistory, loadArcaneMachine, loadMissions, spinArcaneMachine, type ArcaneHistory, type ArcaneOption, type ArcanePrize, type Mission } from './services/economy'
+import { Image, Modal, View, Vibration } from 'react-native'
+import { Text } from './text'
+import Arcane from './Arcane'
+import { claimArcaneReward, claimMission, loadArcaneDailyUses, loadArcaneHistory, loadArcaneMachine, loadMissions, spinArcaneMachine, type ArcaneHistory, type ArcaneOption, type ArcanePrize, type Mission } from './services/economy'
 import { buyNotPawnElite, claimAllNotPawnRewards, claimNotPawnReward, loadNotPawnPass, type PassData } from './services/notpawnPass'
 
 export type RewardSection = 'pass' | 'arcane' | 'missions'
@@ -35,7 +37,8 @@ export default function Rewards({ section, exit }: { section: RewardSection; exi
   const [spins, setSpins] = useState<ArcaneHistory[]>([])
   const [drawing, setDrawing] = useState(false)
   const [drawn, setDrawn] = useState<{ name: string; rarity: string }>()
-  const turn = useLoop(drawing ? 500 : 7000)
+  useEffect(() => { if (drawn && /legendary/i.test(drawn.rarity)) Vibration.vibrate([0, 120, 80, 120, 80, 350]) }, [drawn])
+  const [uses, setUses] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
   const busy = useRef(false)
   const keys = useRef<Record<string, string>>({})
@@ -44,7 +47,7 @@ export default function Rewards({ section, exit }: { section: RewardSection; exi
     else if (section === 'missions') setMissions(await loadMissions())
     else {
       const m = await loadArcaneMachine()
-      setOptions(m.options); setPrizes(m.prizes); setSpins(await loadArcaneHistory())
+      setOptions(m.options); setPrizes(m.prizes); setSpins(await loadArcaneHistory()); setUses(Object.fromEntries((await loadArcaneDailyUses()).map((u) => [u.option_id, u.uses])))
     }
   }
   const run = async (job?: () => Promise<unknown>) => {
@@ -63,10 +66,26 @@ export default function Rewards({ section, exit }: { section: RewardSection; exi
     setDrawn(r.reward)
   })
   const now = pass?.current
-  const total = prizes.reduce((n, p) => n + Number(p.weight), 0)
   const theme = now?.season.theme
+  const reveal = (
+    <Modal visible={!!drawn} transparent animationType="fade" onRequestClose={() => setDrawn(undefined)}>
+        {drawn && <View style={{ flex: 1, backgroundColor: '#07030FF2', justifyContent: 'center', alignItems: 'center', gap: 24, padding: 24 }}>
+          <Pop><View style={{ width: 220, minHeight: 260, borderRadius: 24, borderWidth: 6, borderColor: rarity(drawn.rarity), backgroundColor: C.panel, justifyContent: 'center', gap: 14, padding: 16 }}>
+            <Text style={[S.title, { fontSize: 56 }]}>✦</Text><Text style={[S.title, { fontSize: 24 }]}>{drawn.name}</Text><Text style={[S.title, { color: rarity(drawn.rarity) }]}>{drawn.rarity}</Text>
+          </View></Pop>
+          <Btn label="Continue" onPress={() => setDrawn(undefined)} />
+        </View>}
+      </Modal>
+  )
+  if (section === 'arcane') return <>
+    <Arcane loading={loading} drawing={drawing} options={options} prizes={prizes} spins={spins} uses={uses} exit={exit}
+      spin={(o) => confirm(`Spin ${o.name}?`, () => spin(o))}
+      claim={(x) => run(async () => { await claimArcaneReward(x.id); popup('Reward claimed!', x.reward.name, 'win') })} />
+    {reveal}
+  </>
+
   return (
-    <Screen title={section === 'pass' ? now?.season.passTitle ?? 'NotPawn Pass' : section === 'arcane' ? 'Arcane Machine' : 'Missions'} exit={exit} loading={loading}>
+    <Screen title={section === 'pass' ? now?.season.passTitle ?? 'NotPawn Pass' : 'Missions'} exit={exit} loading={loading}>
       {section === 'pass' && <>
         <GoldenKing />
         {pass && !now && <Text style={S.title}>No active season.</Text>}
@@ -133,26 +152,6 @@ export default function Rewards({ section, exit }: { section: RewardSection; exi
         </View>
         <Image source={require('../assets/ui/scroll-bottom.png')} style={{ width: '100%', height: undefined, aspectRatio: 692 / 117 }} />
       </View>}
-      {section === 'arcane' && <>
-        <View style={{ alignItems: 'center', paddingVertical: 10 }}>
-          <Animated.View style={{ width: 200, height: 200, borderRadius: 100, borderWidth: 10, borderStyle: 'dashed', borderColor: C.gold, transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }} />
-          <View style={{ position: 'absolute', top: 35, width: 150, height: 150, borderRadius: 75, backgroundColor: drawing ? C.violet : C.purple, borderWidth: 6, borderColor: C.glow, justifyContent: 'center' }}><Text style={[S.title, { fontSize: 64 }]}>{drawing ? '✦' : '?'}</Text></View>
-        </View>
-        {spins.filter((x) => !x.claimed_at).map((x) => <Btn key={x.id} label={`Claim ${x.reward.name}`} onPress={() => run(async () => { await claimArcaneReward(x.id); popup('Reward claimed!', x.reward.name, 'win') })} />)}
-        {options.map((o) => <Btn key={o.id} label={`${o.name}: ${o.price_currency ? `${o.price} ${o.price_currency}` : 'free'}`} onPress={() => confirm(`Spin ${o.name}?`, () => spin(o))} />)}
-        <View style={[S.panel, { gap: 6 }]}>
-          <Text style={S.title}>Drop chances</Text>
-          {prizes.map((p) => <View key={p.id} style={{ flexDirection: 'row', gap: 8 }}><Text style={[white, { flex: 1, color: rarity(p.rarity) }]}>{p.name} ({p.rarity})</Text><Text style={white}>{((Number(p.weight) / total) * 100).toFixed(2)}%</Text></View>)}
-        </View>
-      </>}
-      <Modal visible={!!drawn} transparent animationType="fade" onRequestClose={() => setDrawn(undefined)}>
-        {drawn && <View style={{ flex: 1, backgroundColor: '#07030FF2', justifyContent: 'center', alignItems: 'center', gap: 24, padding: 24 }}>
-          <Pop><View style={{ width: 220, minHeight: 260, borderRadius: 24, borderWidth: 6, borderColor: rarity(drawn.rarity), backgroundColor: C.panel, justifyContent: 'center', gap: 14, padding: 16 }}>
-            <Text style={[S.title, { fontSize: 56 }]}>✦</Text><Text style={[S.title, { fontSize: 24 }]}>{drawn.name}</Text><Text style={[S.title, { color: rarity(drawn.rarity) }]}>{drawn.rarity}</Text>
-          </View></Pop>
-          <Btn label="Continue" onPress={() => setDrawn(undefined)} />
-        </View>}
-      </Modal>
     </Screen>
   )
 }

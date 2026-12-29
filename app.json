@@ -31,7 +31,8 @@
           "imageWidth": 240,
           "backgroundColor": "#100B20"
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }

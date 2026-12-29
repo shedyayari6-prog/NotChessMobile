@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { Modal, Text, View } from 'react-native'
+import { Modal, View } from 'react-native'
+import { Text } from './text'
 import { Pop } from './game'
 import { C, S } from './theme'
 import { Btn } from './ui'

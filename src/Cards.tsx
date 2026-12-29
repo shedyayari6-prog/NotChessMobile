@@ -1,5 +1,7 @@
 import { C } from './theme'
-import { FlatList, Image, Pressable, Text, View } from 'react-native'
+import { FlatList, Image, View } from 'react-native'
+import { Text } from './text'
+import { Pressable } from './tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ART } from './art'
 import { CATALOG } from './data/catalog'

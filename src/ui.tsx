@@ -1,7 +1,9 @@
 import { C, S, lip } from './theme'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useSyncExternalStore } from 'react'
-import { Image, Pressable, Text, View } from 'react-native'
+import { Image, View } from 'react-native'
+import { Text } from './text'
+import { Pressable } from './tap'
 
 export type Lang = 'en' | 'fr' | 'ar'
 const rows: [string, string, string][] = [

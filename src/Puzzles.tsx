@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native'
+import { Image, View, useWindowDimensions } from 'react-native'
+import { Text } from './text'
+import { Pressable } from './tap'
 import { ART } from './art'
 import { CATALOG } from './data/catalog'
 import { Screen } from './game'
@@ -97,7 +99,7 @@ function Play({ puzzle, win, back, next, go }: { puzzle: Puzzle; win(id: string)
             const p = game.pieces.find((q) => q.square === sq && !q.hidden)
             const hot = game.targets.some((t) => t.to === sq) || game.aim.includes(sq)
             return (
-              <Pressable key={sq} onPress={() => state === 'play' && game.select(sq)} accessibilityLabel={sq} style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center', backgroundColor: game.selected === sq ? C.select : hot ? (p ? C.capture : C.move) : (i + Math.floor(i / 8)) % 2 ? theme.dark : theme.light }}>
+              <Pressable silent key={sq} onPress={() => state === 'play' && game.select(sq)} accessibilityLabel={sq} style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center', backgroundColor: game.selected === sq ? C.select : hot ? (p ? C.capture : C.move) : (i + Math.floor(i / 8)) % 2 ? theme.dark : theme.light }}>
                 {p?.special && <SpecialTint mine={p.color === 'w'} />}
                 <Marks effects={game.effects} id={p?.id} square={sq} size={cell} />
                 {fx.squares.includes(sq) && <Flash />}

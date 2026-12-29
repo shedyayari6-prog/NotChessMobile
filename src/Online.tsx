@@ -1,11 +1,14 @@
 import { C, S } from './theme'
+import Chat from './Chat'
 import { Screen, useLoop } from './game'
 import { ask, popup } from './popup'
 import Three from './Three'
 import Login from './Login'
 import { Btn } from './ui'
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
-import { Animated, Image, Pressable, Share, Text, TextInput, View } from 'react-native'
+import { Animated, Image, Share, View } from 'react-native'
+import { Text, TextInput } from './text'
+import { Pressable } from './tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { Online as OnlineGame } from './hooks/useChessGame'
 import { MULTIPLAYER_URL, useOnline } from './hooks/useOnline'
@@ -42,8 +45,8 @@ function Lobby({ armyId, Game, exit, getToken }: { armyId?: string; Game: Board;
   const quitRoom = () => ask('Leave the room?', multi?.seats.find((x) => x.you)?.host && multi.phase === 'lobby' ? 'You are the host, so the room will close.' : '', () => send({ t: 'mp.leave' }))
 
   if (multi && multi.phase !== 'lobby') {
-    return <Three exit={() => send({ t: 'mp.leave' })} remote={{ actions: multi.actions, setup: multi.setup, you: multi.you, names: multi.seats.map((x) => (x.you ? 'You' : x.name)).join('  •  '),
-      send: (action) => send({ t: 'mp.move', ply: multi.actions.length, action }), resign: () => send({ t: 'mp.resign' }) }} />
+    return <View style={{ flex: 1 }}><Three exit={() => send({ t: 'mp.leave' })} remote={{ actions: multi.actions, setup: multi.setup, you: multi.you, names: multi.seats.map((x) => (x.you ? 'You' : x.name)).join('  •  '),
+      send: (action) => send({ t: 'mp.move', ply: multi.actions.length, action }), resign: () => send({ t: 'mp.resign' }) }} /><Chat key={multi.code} room={multi.code} name={multi.seats.find((x) => x.you)?.name ?? 'Player'} /></View>
   }
   if (multi) {
     return (

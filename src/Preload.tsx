@@ -1,6 +1,7 @@
 import { Asset } from 'expo-asset'
 import { useEffect, useState } from 'react'
-import { Image, Text, View } from 'react-native'
+import { Image, View } from 'react-native'
+import { Text } from './text'
 import { Bar } from './game'
 import { C, S } from './theme'
 
